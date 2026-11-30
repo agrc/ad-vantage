@@ -1,5 +1,6 @@
 allowBuilds:
   esbuild: true
+  protobufjs: true
 
 minimumReleaseAge: 10080
 minimumReleaseAgeStrict: true
@@ -22,3 +23,5 @@ minimumReleaseAgeExclude:
   - '@rolldown/binding-win32-arm64-msvc@1.2.16'
   - '@rolldown/binding-win32-x64-msvc@1.2.16'
   - 'rolldown@1.2.16'
+patchedDependencies:
+  '@crxjs/vite-plugin@3.0.0': patches/@crxjs__vite-plugin@3.0.0.patch

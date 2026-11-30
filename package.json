@@ -15,9 +15,10 @@
     "chrome:dev": "open -na \"Google Chrome Dev\" --args --remote-debugging-port=9223 --user-data-dir=\"$HOME/.ad-vantage-chrome-dev\""
   },
   "devDependencies": {
-    "@crxjs/vite-plugin": "^2.4.0",
+    "@crxjs/vite-plugin": "3.0.0",
     "@types/chrome": "^0.3.0",
     "@ugrc/eslint-config": "^1.3.1",
+    "@ugrc/vite-plugin-google-secrets": "^1.1.1",
     "@vitest/coverage-v8": "4.1.11",
     "eslint": "^9.39.4",
     "jsdom": "^30.0.1",

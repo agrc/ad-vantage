@@ -1,16 +1,11 @@
 import { defineConfig, loadEnv } from "vite";
-import { crx } from "@crxjs/vite-plugin";
+import type { ManifestV3Export } from "@crxjs/vite-plugin";
 import manifest from "./manifest.json";
 import { getContentScriptsForBuild } from "./src/shared/content-scripts";
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(async ({ command, mode, isPreview }) => {
+  const { crx } = await import("@crxjs/vite-plugin");
   const environment = loadEnv(mode, ".", "VITE_");
-  const serviceNowBaseUrl = validateServiceNowBaseUrl(
-    environment.VITE_SERVICE_NOW_BASE_URL,
-  );
-  const serviceNowClientId = validateServiceNowClientId(
-    environment.VITE_SERVICE_NOW_CLIENT_ID,
-  );
   const extensionName = validateExtensionName(environment.VITE_EXTENSION_NAME);
   const extensionKey = environment.VITE_EXTENSION_KEY?.trim();
   const isPreReleaseBuild = mode === "pre-release";
@@ -23,35 +18,62 @@ export default defineConfig(({ command, mode }) => {
   const usesPreReleaseBranding = mode === "development" || isPreReleaseBuild;
   const extensionVersion = getExtensionVersion(manifest.version);
   const iconDirectory = usesPreReleaseBranding ? "icons/pre-release" : "icons";
+  const extensionManifest: ManifestV3Export = {
+    ...manifest,
+    name: extensionName,
+    version: extensionVersion,
+    key: extensionKey,
+    content_scripts: getContentScriptsForBuild(
+      manifest.content_scripts,
+      contentScriptBuildTarget,
+    ),
+    icons: getIconPaths(iconDirectory),
+    action: {
+      ...manifest.action,
+      default_icon: getIconPaths(iconDirectory),
+      default_title: extensionName,
+    },
+  };
+  const googleSecretsPlugin =
+    command === "serve" && !isPreview
+      ? (await import("@ugrc/vite-plugin-google-secrets")).default({
+          projectId: "ut-dts-ugrc-ad-vantage-dev",
+          secrets: {
+            VITE_SERVICE_NOW_CLIENT_ID: "VITE_SERVICE_NOW_CLIENT_ID",
+          },
+        })
+      : undefined;
 
   return {
     plugins: [
-      crx({
-        manifest: {
-          ...manifest,
-          name: extensionName,
-          version: extensionVersion,
-          key: extensionKey,
-          content_scripts: getContentScriptsForBuild(
-            manifest.content_scripts,
-            contentScriptBuildTarget,
-          ),
-          icons: getIconPaths(iconDirectory),
-          action: {
-            ...manifest.action,
-            default_icon: getIconPaths(iconDirectory),
-            default_title: extensionName,
-          },
-          host_permissions: [`${serviceNowBaseUrl}/*`],
+      googleSecretsPlugin,
+      {
+        name: "ad-vantage:servicenow-config",
+        enforce: "pre",
+        config() {
+          const serviceNowEnvironment = loadEnv(mode, ".", "VITE_");
+          const serviceNowBaseUrl = validateServiceNowBaseUrl(
+            serviceNowEnvironment.VITE_SERVICE_NOW_BASE_URL,
+          );
+          const serviceNowClientId = validateServiceNowClientId(
+            serviceNowEnvironment.VITE_SERVICE_NOW_CLIENT_ID,
+          );
+          extensionManifest.host_permissions = [`${serviceNowBaseUrl}/*`];
+
+          return {
+            define: {
+              "import.meta.env.VITE_SERVICE_NOW_BASE_URL":
+                JSON.stringify(serviceNowBaseUrl),
+              "import.meta.env.VITE_SERVICE_NOW_CLIENT_ID":
+                JSON.stringify(serviceNowClientId),
+            },
+          };
         },
+      },
+      crx({
+        manifest: extensionManifest,
       }),
     ],
-    define: {
-      "import.meta.env.VITE_SERVICE_NOW_BASE_URL":
-        JSON.stringify(serviceNowBaseUrl),
-      "import.meta.env.VITE_SERVICE_NOW_CLIENT_ID":
-        JSON.stringify(serviceNowClientId),
-    },
     server: {
       cors: true,
     },
