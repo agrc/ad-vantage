@@ -164,7 +164,7 @@ ServiceNow configuration is selected at build time through Vite modes:
 - `pnpm build:pre-release` uses `.env.pre-release` and `.env.local`, or `VITE_SERVICE_NOW_CLIENT_ID` from the environment.
 - Tests use deterministic values from `.env.test`.
 
-Builds (including `vite build --mode development`) and `pnpm preview` do not access Secret Manager. For local release builds, copy `.env.example` to `.env.local` and supply the public OAuth client ID, or set `VITE_SERVICE_NOW_CLIENT_ID` in the environment.
+Builds (including `vite build --mode development`) and `pnpm preview` do not access Secret Manager.
 
 The repository includes public ServiceNow endpoints but no OAuth client IDs. Release builds use the `VITE_SERVICE_NOW_CLIENT_ID` GitHub Actions secret. The generated extension manifest requests access only to the ServiceNow host selected for that build. Each ServiceNow OAuth Application Registry entry must allow the redirect URI returned by `chrome.identity.getRedirectURL()` for the corresponding extension ID.
 
