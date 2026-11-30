@@ -80,13 +80,11 @@ There is also a [DTS User Guide Doc](https://docs.google.com/document/d/1ymagre8
 
    Dependency installs enforce a strict seven-day minimum release age. The exact-version exceptions in `pnpm-workspace.yaml` allow the Vite update's Oxc 0.156.0 and Rolldown 1.2.16 dependencies; remove those exceptions once the versions clear the age window.
 
-2. **Configure the local OAuth client ID:**
+2. **Configure Google Secret Manager access:**
 
    ```bash
-   cp .env.example .env.local
+   gcloud auth application-default login
    ```
-
-   Replace the placeholder in `.env.local` with the public client ID from the ServiceNow OAuth application registration.
 
 3. **Start the development server:**
 
@@ -94,7 +92,11 @@ There is also a [DTS User Guide Doc](https://docs.google.com/document/d/1ymagre8
    pnpm dev
    ```
 
-   This starts the Vite dev server with HMR via `@crxjs/vite-plugin`. Extension files are written to `dist-dev` and require `http://localhost:5173` to remain running. The generated manifest uses a Chrome-compatible numeric version, even when the source version includes an `-rc` suffix. The development build supports `vantage-ma1.utah.gov` for testing. Vite loads the development ServiceNow endpoint from `.env.development` and the public OAuth client ID from the ignored `.env.local` file.
+   This starts the Vite dev server with HMR via `@crxjs/vite-plugin`. Extension files are written to `dist-dev` and require `http://localhost:5173` to remain running. The generated manifest uses a Chrome-compatible numeric version, even when the source version includes an `-rc` suffix. The development build supports `vantage-ma1.utah.gov` for testing. ServiceNow configuration comes from Google Secret Manager via `@ugrc/vite-plugin-google-secrets`; development branding still comes from Vite environment files.
+
+   After updating development dependencies, restart `pnpm dev` and reload the unpacked extension. CRXJS 3 fixes the undefined `__LIVE_RELOAD__` error that prevented the development worker from reconnecting after a server restart; older recorded errors remain visible in Chrome until cleared.
+
+   CRXJS is pinned to 3.0.0 with a pnpm patch that fixes development popup requests being forwarded to `chrome-extension://localhost` instead of the HTTP dev server. Keep the patch when installing dependencies; remove it only after verifying the [upstream bug](https://github.com/crxjs/chrome-extension-tools/issues/1261) is fixed.
 
 4. **Launch the dedicated debug browser:**
 
@@ -147,7 +149,7 @@ The pre-release extension can be installed alongside the production extension. T
 
 Do not uninstall either extension to switch versions. Turning off the version you are not testing preserves its settings and lets you move between production and pre-release builds quickly.
 
->[!NOTE]
+> [!NOTE]
 > The pre-release extension is pointed at the test ServiceNow instance. This means that task descriptions may be out-of-date from the production ServiceNow instance. I don't have any control over when they update SN data in test.
 
 ### ServiceNow Integration
@@ -156,10 +158,12 @@ The popup uses OAuth 2.0 Authorization Code with PKCE to fetch tasks from the Ut
 
 ServiceNow configuration is selected at build time through Vite modes:
 
-- `pnpm dev` uses `.env.development` and `.env.local`.
+- `pnpm dev` fetches `VITE_SERVICE_NOW_BASE_URL` and `VITE_SERVICE_NOW_CLIENT_ID` from Google Secret Manager.
 - `pnpm build` uses `.env.production` and `.env.local`, or `VITE_SERVICE_NOW_CLIENT_ID` from the environment.
 - `pnpm build:pre-release` uses `.env.pre-release` and `.env.local`, or `VITE_SERVICE_NOW_CLIENT_ID` from the environment.
 - Tests use deterministic values from `.env.test`.
+
+Builds (including `vite build --mode development`) and `pnpm preview` do not access Secret Manager. For local release builds, copy `.env.example` to `.env.local` and supply the public OAuth client ID, or set `VITE_SERVICE_NOW_CLIENT_ID` in the environment.
 
 The repository includes public ServiceNow endpoints but no OAuth client IDs. Release builds use the `VITE_SERVICE_NOW_CLIENT_ID` GitHub Actions secret. The generated extension manifest requests access only to the ServiceNow host selected for that build. Each ServiceNow OAuth Application Registry entry must allow the redirect URI returned by `chrome.identity.getRedirectURL()` for the corresponding extension ID.
 
