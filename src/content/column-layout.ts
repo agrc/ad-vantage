@@ -6,8 +6,45 @@ import {
 import { getColumnHeaders, getColumnIndex, getColumnKey } from "./grid-dom";
 
 const HIDDEN_COLSPAN_ATTR = "data-adv-original-colspan";
+const observedStickyHeaders = new WeakSet<HTMLElement>();
 export const SUMMARY_LABELS = new Set(["Total Hours", "Scheduled Hours"]);
 export const CONFIGURABLE_SUMMARY_LABELS = new Set(["Scheduled Hours"]);
+
+export function applyStickyHeaderPosition(
+  stickyHeaderRow: HTMLElement | null,
+) {
+  const header = stickyHeaderRow?.closest<HTMLElement>(
+    '[data-qa="stickyTableGrid"]',
+  );
+  if (!header) return;
+
+  if (!observedStickyHeaders.has(header)) {
+    const observer = new MutationObserver(() =>
+      syncStickyHeaderPosition(header),
+    );
+    observer.observe(header, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+    observedStickyHeaders.add(header);
+  }
+  syncStickyHeaderPosition(header);
+}
+
+function syncStickyHeaderPosition(header: HTMLElement) {
+  const needsWorkaround = header.style.position === "inherit";
+  header.classList.toggle("adv-sticky-header", needsWorkaround);
+  if (!needsWorkaround) return;
+
+  const root = header.ownerDocument;
+  if (!root.getElementById("adv-sticky-header-styles")) {
+    const style = root.createElement("style");
+    style.id = "adv-sticky-header-styles";
+    // Override Vantage's inline position without replacing its dynamic top offset.
+    style.textContent = ".adv-sticky-header { position: sticky !important; }";
+    root.head.appendChild(style);
+  }
+}
 
 export function applyColumnVisibility(
   grid: HTMLElement,

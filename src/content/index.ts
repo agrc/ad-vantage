@@ -23,6 +23,7 @@ import {
   applyColumnVisibility,
   applyFrozenColumns,
   applyRowVisibility,
+  applyStickyHeaderPosition,
   clearFrozenColumns,
   CONFIGURABLE_SUMMARY_LABELS,
   getSummaryRowLabels,
@@ -249,6 +250,7 @@ function enhanceGrid(grid: HTMLElement) {
       columnLayout,
     );
   }
+  applyStickyHeaderPosition(stickyHeaderRow);
   layoutRefresh.sync([mainHeaderRow, ...getColumnHeaders(mainHeaderRow)]);
   autocomplete.bind(grid, mainHeaderRow, lookupEntries);
   applyTimeWarnings(grid, mainHeaderRow);
