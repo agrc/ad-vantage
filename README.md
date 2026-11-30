@@ -159,7 +159,7 @@ The popup uses OAuth 2.0 Authorization Code with PKCE to fetch tasks from the Ut
 
 ServiceNow configuration is selected at build time through Vite modes:
 
-- `pnpm dev` fetches `VITE_SERVICE_NOW_BASE_URL` and `VITE_SERVICE_NOW_CLIENT_ID` from Google Secret Manager.
+- `pnpm dev` fetches `VITE_SERVICE_NOW_CLIENT_ID` from Google Secret Manager and uses the ServiceNow base URL from `.env.development`.
 - `pnpm build` uses `.env.production` and `.env.local`, or `VITE_SERVICE_NOW_CLIENT_ID` from the environment.
 - `pnpm build:pre-release` uses `.env.pre-release` and `.env.local`, or `VITE_SERVICE_NOW_CLIENT_ID` from the environment.
 - Tests use deterministic values from `.env.test`.
