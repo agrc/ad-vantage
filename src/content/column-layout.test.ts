@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   applyColumnVisibility,
   applyFrozenColumns,
   applyRowVisibility,
+  applyStickyHeaderPosition,
   CONFIGURABLE_SUMMARY_LABELS,
   getPrimaryAndSummaryBodyRows,
   getSummaryRowLabel,
@@ -10,6 +11,95 @@ import {
   prepareGridForFrozenColumns,
 } from "./column-layout";
 import { getColumnLayout } from "./grid-alignment";
+
+describe("applyStickyHeaderPosition", () => {
+  afterEach(() => {
+    document.getElementById("adv-sticky-header-styles")?.remove();
+    document.body.replaceChildren();
+  });
+
+  it("restores sticky positioning without replacing native offsets or header nodes", () => {
+    const header = document.createElement("div");
+    header.dataset.qa = "stickyTableGrid";
+    header.style.cssText =
+      "position: inherit; top: 290px; z-index: 9; overflow: hidden;";
+    header.innerHTML =
+      "<table><thead><tr><th>Daily Activity<!-- Angular hook --></th></tr></thead></table>";
+    document.body.appendChild(header);
+    const row = header.querySelector<HTMLElement>("tr")!;
+    const cell = row.firstElementChild!;
+    const hook = cell.lastChild;
+    const nativeStyles = header.getAttribute("style");
+
+    applyStickyHeaderPosition(row);
+    applyStickyHeaderPosition(row);
+
+    expect(header.classList).toContain("adv-sticky-header");
+    expect(header.getAttribute("style")).toBe(nativeStyles);
+    expect(row.firstElementChild).toBe(cell);
+    expect(cell.lastChild).toBe(hook);
+    const styles = document.querySelectorAll<HTMLStyleElement>(
+      "#adv-sticky-header-styles",
+    );
+    expect(styles).toHaveLength(1);
+    const rule = styles[0].sheet!.cssRules[0] as CSSStyleRule;
+    expect(rule.selectorText).toBe(".adv-sticky-header");
+    expect(rule.style.getPropertyValue("position")).toBe("sticky");
+    expect(rule.style.getPropertyPriority("position")).toBe("important");
+  });
+
+  it("leaves grids without a native sticky header unchanged", () => {
+    const row = document.createElement("tr");
+
+    applyStickyHeaderPosition(null);
+    applyStickyHeaderPosition(row);
+
+    expect(row.className).toBe("");
+    expect(document.getElementById("adv-sticky-header-styles")).toBeNull();
+  });
+
+  it.each(["sticky", "fixed", "relative", "static", ""])(
+    "does not override native positioning %j",
+    (position) => {
+      const header = document.createElement("div");
+      header.dataset.qa = "stickyTableGrid";
+      header.style.position = position;
+      header.innerHTML = "<table><thead><tr></tr></thead></table>";
+      const row = header.querySelector<HTMLElement>("tr")!;
+
+      applyStickyHeaderPosition(row);
+
+      expect(header.classList).not.toContain("adv-sticky-header");
+      expect(header.style.position).toBe(position);
+      expect(document.getElementById("adv-sticky-header-styles")).toBeNull();
+    },
+  );
+
+  it("releases and reapplies the workaround when native inline positioning changes", async () => {
+    const header = document.createElement("div");
+    header.dataset.qa = "stickyTableGrid";
+    header.style.cssText = "position: inherit; top: 290px;";
+    header.innerHTML = "<table><thead><tr></tr></thead></table>";
+    document.body.appendChild(header);
+    const row = header.querySelector<HTMLElement>("tr")!;
+    applyStickyHeaderPosition(row);
+    expect(header.classList).toContain("adv-sticky-header");
+
+    header.style.position = "fixed";
+    await Promise.resolve();
+    expect(header.classList).not.toContain("adv-sticky-header");
+    expect(header.style.position).toBe("fixed");
+
+    header.style.position = "inherit";
+    await Promise.resolve();
+    expect(header.classList).toContain("adv-sticky-header");
+    expect(header.style.top).toBe("290px");
+
+    header.style.removeProperty("position");
+    await Promise.resolve();
+    expect(header.classList).not.toContain("adv-sticky-header");
+  });
+});
 
 function createGrid(): HTMLTableElement {
   const table = document.createElement("table");

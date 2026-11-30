@@ -15,6 +15,7 @@ A Chrome extension that makes the [Vantage timesheet app](https://vantage.utah.g
 - **Quarter-hour warnings** — Time cells that don't end in `:00`, `:15`, `:30`, or `:45` are highlighted with an orange outline, helping you catch accidental decimal-style entries.
 - **Missing Event warnings** — An empty Event cell is highlighted with a red outline when its row contains entered hours.
 - The production extension works on `vantage.utah.gov` and `vantage.access.utah.gov` (for non-state networks); local development and pre-release builds also support `vantage-ma1.utah.gov` for testing.
+- **Sticky grid headers** — Keep column headings visible while scrolling vertically. This bug was first observed in Vantage build `hr-2026FS2_Package12_Hotfix7_UTDGO-PRD.2`. This temporary workaround applies only to Vantage's known-broken inline `position: inherit` and automatically steps aside when that value changes.
 
 <p align="center"><img src="popup.png" alt="ad-vantage popup screenshot" /></p>
 
